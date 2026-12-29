@@ -27,6 +27,15 @@ return {
 			local cmp_select = { behavior = cmp.SelectBehavior.Select }
 
 			require("luasnip.loaders.from_vscode").lazy_load()
+			-- This config's own snippets (snippets/package.json). The call
+			-- above only scans runtimepath *roots* for a package.json, which
+			-- would mean putting one beside init.lua, so point at the
+			-- subdirectory explicitly. Currently: JSP/JSTL tags and the
+			-- servlet, filter and listener skeletons that friendly-snippets
+			-- has no equivalent for.
+			require("luasnip.loaders.from_vscode").lazy_load({
+				paths = { vim.fn.stdpath("config") .. "/snippets" },
+			})
 
 			-- Insert the matching pair after confirming a function completion.
 			cmp.event:on("confirm_done", require("nvim-autopairs.completion.cmp").on_confirm_done())

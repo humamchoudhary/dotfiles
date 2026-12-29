@@ -267,6 +267,47 @@ aws-region() {
   echo "AWS_REGION=${AWS_REGION}"
 }
 
+claude-init() {
+  local d=${1:-.} n=${1:t}; n=${n:-${PWD:t}}
+  mkdir -p -- "$d"/{context,state,reference/research,work} || return 1
+  : >>"$d/reference/research/.gitkeep"; : >>"$d/work/.gitkeep"
+  local f
+  for f in CLAUDE.md context/goals.md context/conventions.md context/glossary.md state/current.md state/decisions.md; do
+    [[ -e "$d/$f" ]] && { print -u2 "skip $f"; continue }
+    case $f in
+      CLAUDE.md) cat >"$d/$f" <<EOF
+# ${n}
+
+<!-- Two sentences: what this project is, what done looks like. -->
+
+## Hard rules
+- <!-- things that must never be violated -->
+
+## Where things are
+- context/goals.md - what we are building and why; locked decisions. Read always.
+- context/conventions.md - naming, style, structure. Read always.
+- context/glossary.md - domain terms. Read always.
+- state/current.md - where we are now, what is next. Read first, update last.
+- state/decisions.md - append-only decision log. Read before revisiting a choice.
+- reference/ - large material. Read only when the task names it.
+- work/ - artifacts, code, drafts.
+
+## Session protocol
+1. Read state/current.md before starting.
+2. Append any new decision to state/decisions.md with the reasoning.
+3. Update state/current.md as the last step.
+EOF
+;;
+      context/goals.md)       print -r -- "# Goals\n\n## Why this exists\n\n## Done looks like\n\n## Out of scope\n\n## Locked decisions\n" >"$d/$f" ;;
+      context/conventions.md) print -r -- "# Conventions\n\n## Naming\n\n## Structure\n\n## Style\n\n## Never do\n" >"$d/$f" ;;
+      context/glossary.md)    print -r -- "# Glossary\n\n<!-- term - plain-language meaning in this project -->\n" >"$d/$f" ;;
+      state/current.md)       print -r -- "# Current state\n\nUpdated: $(date +%F)\n\n## Where we are\n\n## Next up\n\n## Open questions\n\n## Blocked\n" >"$d/$f" ;;
+      state/decisions.md)     print -r -- "# Decisions\n\nAppend-only. Newest at the bottom.\n\n## $(date +%F) - project initialised\nChose: the folder-based context layout.\nBecause: single model plus explicit routing beats multi-agent handoffs for this work.\n" >"$d/$f" ;;
+    esac
+  done
+  print -r -- "claude-init: ready in ${d:A}"
+}
+
 
 # ---------- eza / ls colors ----------
 export EXA_COLORS="di=01;38;5;15:fi=38;5;7:ln=01;38;5;11"

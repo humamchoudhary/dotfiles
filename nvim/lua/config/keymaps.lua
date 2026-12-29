@@ -148,6 +148,27 @@ M.setup = function()
         { "<leader><c-v>", "<esc>v",                                                                       desc = "Escape to visual" },
 
         -- ============================================================================
+        -- TOMCAT (lua/lang/tomcat.lua)
+        -- ============================================================================
+        -- The <leader>j mappings themselves are buffer-local and set from
+        -- jdtls's on_attach (M.java_keymaps below); this only names the group.
+        { "<leader>j",     group = "Java" },
+        { "<leader><leader>t", group = "Tomcat" },
+        { "<leader><leader>ts", "<cmd>TomcatStart<CR>",                                                        desc = "Tomcat: start" },
+        { "<leader><leader>tk", "<cmd>TomcatStop<CR>",                                                         desc = "Tomcat: stop (kill)" },
+        { "<leader><leader>tr", "<cmd>TomcatRestart<CR>",                                                      desc = "Tomcat: restart" },
+        { "<leader><leader>tS", "<cmd>TomcatStatus<CR>",                                                       desc = "Tomcat: systemctl status" },
+        { "<leader><leader>tl", "<cmd>TomcatLog<CR>",                                                          desc = "Tomcat: follow journal" },
+        { "<leader><leader>tL", "<cmd>TomcatLogFile<CR>",                                                      desc = "Tomcat: tail catalina.out" },
+        { "<leader><leader>td", "<cmd>TomcatDeploy<CR>",                                                       desc = "Tomcat: build WAR + deploy" },
+        { "<leader><leader>tu", "<cmd>TomcatUndeploy<CR>",                                                     desc = "Tomcat: undeploy app" },
+        { "<leader><leader>to", "<cmd>TomcatOpen<CR>",                                                         desc = "Tomcat: open in browser" },
+        { "<leader><leader>ti", "<cmd>TomcatInfo<CR>",                                                         desc = "Tomcat: info" },
+        { "<leader><leader>tc", "<cmd>TomcatConf<CR>",                                                         desc = "Tomcat: edit server.xml" },
+        { "<leader><leader>tD", "<cmd>TomcatDebugSetup<CR>",                                                   desc = "Tomcat: enable remote debug (how-to)" },
+        { "<leader><leader>th", "<cmd>JavaHealth<CR>",                                                         desc = "Java/Tomcat toolchain health" },
+
+        -- ============================================================================
         -- GIT (Fugitive)
         -- ============================================================================
         { "<leader>g",     group = "Git" },
@@ -246,6 +267,72 @@ M.setup = function()
     })
 end
 
+-- Java keymaps, registered buffer-locally from jdtls's on_attach
+-- (lua/lang/java.lua).
+--
+-- Buffer-local rather than part of M.setup(): every one of them calls into
+-- nvim-jdtls, which only loads once a Java buffer exists, and <leader>j would
+-- otherwise error in every other filetype.
+--
+-- Plain vim.keymap.set, not wk.add(): which-key's add() only queues a spec,
+-- and that queue is drained once, at VimEnter. An add() from an LspAttach
+-- handler therefore lands after the drain and is silently discarded. Real
+-- keymaps are picked up regardless -- which-key reads nvim_buf_get_keymap()
+-- and auto-creates the <leader>j trigger -- and `desc` is what its popup
+-- shows either way. The group label is declared in M.setup() above.
+M.java_keymaps = function(bufnr)
+    local function map(lhs, rhs, desc, mode)
+        vim.keymap.set(mode or "n", "<leader>" .. lhs, rhs, {
+            buffer = bufnr,
+            silent = true,
+            desc = desc,
+        })
+    end
+
+    local function jdtls(fn, ...)
+        local args = { ... }
+        return function()
+            require("jdtls")[fn](unpack(args))
+        end
+    end
+
+    -- Imports. Nothing runs on save (java.saveActions.organizeImports is off),
+    -- so this is the one that matters day to day -- not least when an
+    -- editor-inserted javax.servlet import has to become jakarta.servlet.
+    map("jo", jdtls("organize_imports"), "Organize imports")
+
+    -- Refactors. These need jdtls's advancedExtractRefactoringSupport, which is
+    -- why plain vim.lsp.buf.code_action doesn't offer them.
+    map("jv", jdtls("extract_variable"), "Extract variable")
+    map("jv", jdtls("extract_variable", true), "Extract variable", "v")
+    map("jc", jdtls("extract_constant"), "Extract constant")
+    map("jc", jdtls("extract_constant", true), "Extract constant", "v")
+    map("jm", jdtls("extract_method", true), "Extract method", "v")
+    map("jS", jdtls("super_implementation"), "Go to super implementation")
+
+    -- Tests (java-test bundle): the class under the cursor, or just the one
+    -- method you are looking at.
+    map("jt", jdtls("test_class"), "Test class")
+    map("jn", jdtls("test_nearest_method"), "Test nearest method")
+
+    -- Project/classpath. jdtls only re-reads pom.xml or build.gradle when asked
+    -- (java.configuration.updateBuildConfiguration = "interactive"), so after
+    -- adding a dependency this is the fix for "cannot resolve jakarta.servlet".
+    map("ju", "<cmd>JdtUpdateConfig<CR>", "Update project config (re-read pom/gradle)")
+    map("jb", "<cmd>JdtCompile full<CR>", "Compile project (full)")
+    map("jR", "<cmd>JdtRestart<CR>", "Restart jdtls")
+    map("jW", "<cmd>JdtWipeDataAndRestart<CR>", "Wipe workspace + restart jdtls")
+    map("jL", "<cmd>JdtShowLogs<CR>", "Show jdtls logs")
+
+    -- Rediscovers main classes first, so a class added since jdtls started
+    -- shows up in the picker.
+    map("jd", function()
+        require("jdtls.dap").setup_dap_main_class_configs()
+        require("lang.dap").ensure_java_configs()
+        require("dap").continue()
+    end, "Debug: pick a config")
+end
+
 -- Inlay hints are enabled per-buffer but start off (see lua/lang/lsp.lua),
 -- since they shift text around while you're mid-edit.
 M.toggle_inlay_hints = function()
@@ -276,7 +363,7 @@ M.save_with_feedback = function()
     end
 end
 
--- DISABLED: Custom floating terminal - replaced by toggleterm.nvim
+-- DISABLED: Custom floating terminal - lives in plugin/floaterminal.lua on <leader>t.
 -- Keeping code here for reference in case needed later
 -- local state = {
 --     floating = {

@@ -72,8 +72,8 @@ hl.animation({ leaf = "fadeDpms", enabled = true, speed = 3, bezier = "gentle" }
 -- Border color transition - quick and responsive
 hl.animation({ leaf = "border", enabled = true, speed = 0.7, bezier = "snappy" })
 
--- Border gradient angle - continuous loop
-hl.animation({ leaf = "borderangle", enabled = true, speed = 3, bezier = "linear", style = "loop" })
+-- Border gradient angle - disabled so Variable Frame Rate (vfr) can idle
+hl.animation({ leaf = "borderangle", enabled = false, speed = 3, bezier = "linear", style = "loop" })
 
 -- ============================================================================
 -- WORKSPACE ANIMATIONS

@@ -167,3 +167,8 @@ elio() {
 
 
 export SSH_AUTH_SOCK="$HOME/.bitwarden-ssh-agent.sock"
+
+. "$HOME/.local/share/../bin/env"
+
+# opencode
+export PATH=/home/humam/.opencode/bin:$PATH

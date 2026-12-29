@@ -9,7 +9,7 @@ hl.env("HYPRCURSOR_SIZE", "17")
 -- Settings
 hl.config({
     cursor = {
-        no_hardware_cursors = 1,
+        no_hardware_cursors = 2,
         persistent_warps = true,
         warp_on_change_workspace = 1,
     },

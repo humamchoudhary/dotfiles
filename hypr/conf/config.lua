@@ -49,12 +49,18 @@ hl.config({
         rounding_power = 5.0,
         inactive_opacity = 0.95,
         dim_inactive=true,
-        dim_strength = 0.1
+        dim_strength = 0.1,
+        blur = {
+            enabled = false,
+        },
+        shadow = {
+            enabled = false,
+        },
     },
     binds={
         drag_threshold = 10 
     },
     cursor = {
-        no_hardware_cursors = 1,
+        no_hardware_cursors = 2,
     },
 })

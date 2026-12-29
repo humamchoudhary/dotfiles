@@ -1,0 +1,124 @@
+{
+  "servlet": {
+    "prefix": "servlet",
+    "body": [
+      "import jakarta.servlet.ServletException;",
+      "import jakarta.servlet.annotation.WebServlet;",
+      "import jakarta.servlet.http.HttpServlet;",
+      "import jakarta.servlet.http.HttpServletRequest;",
+      "import jakarta.servlet.http.HttpServletResponse;",
+      "import java.io.IOException;",
+      "",
+      "@WebServlet(\"${1:/path}\")",
+      "public class ${2:Name}Servlet extends HttpServlet {",
+      "",
+      "    @Override",
+      "    protected void doGet(HttpServletRequest req, HttpServletResponse resp)",
+      "            throws ServletException, IOException {",
+      "        ${0}",
+      "    }",
+      "}"
+    ],
+    "description": "An annotated servlet (jakarta.*, i.e. Tomcat 10 and later)"
+  },
+  "doGet": {
+    "prefix": "doget",
+    "body": [
+      "@Override",
+      "protected void doGet(HttpServletRequest req, HttpServletResponse resp)",
+      "        throws ServletException, IOException {",
+      "    ${0}",
+      "}"
+    ]
+  },
+  "doPost": {
+    "prefix": "dopost",
+    "body": [
+      "@Override",
+      "protected void doPost(HttpServletRequest req, HttpServletResponse resp)",
+      "        throws ServletException, IOException {",
+      "    ${0}",
+      "}"
+    ]
+  },
+  "forward to a JSP": {
+    "prefix": "forward",
+    "body": [
+      "req.setAttribute(\"${1:key}\", ${2:value});",
+      "req.getRequestDispatcher(\"${3:/WEB-INF/views/${4:page}.jsp}\").forward(req, resp);"
+    ],
+    "description": "Set a request attribute and render a JSP. Keeping views under /WEB-INF stops anyone requesting the JSP directly."
+  },
+  "write JSON response": {
+    "prefix": "json",
+    "body": [
+      "resp.setContentType(\"application/json\");",
+      "resp.setCharacterEncoding(\"UTF-8\");",
+      "resp.getWriter().write(${1:json});"
+    ]
+  },
+  "servlet filter": {
+    "prefix": "filter",
+    "body": [
+      "import jakarta.servlet.Filter;",
+      "import jakarta.servlet.FilterChain;",
+      "import jakarta.servlet.ServletException;",
+      "import jakarta.servlet.ServletRequest;",
+      "import jakarta.servlet.ServletResponse;",
+      "import jakarta.servlet.annotation.WebFilter;",
+      "import java.io.IOException;",
+      "",
+      "@WebFilter(\"${1:/*}\")",
+      "public class ${2:Name}Filter implements Filter {",
+      "",
+      "    @Override",
+      "    public void doFilter(ServletRequest req, ServletResponse resp, FilterChain chain)",
+      "            throws IOException, ServletException {",
+      "        ${0}",
+      "        chain.doFilter(req, resp);",
+      "    }",
+      "}"
+    ]
+  },
+  "context listener": {
+    "prefix": "listener",
+    "body": [
+      "import jakarta.servlet.ServletContextEvent;",
+      "import jakarta.servlet.ServletContextListener;",
+      "import jakarta.servlet.annotation.WebListener;",
+      "",
+      "@WebListener",
+      "public class ${1:Name}Listener implements ServletContextListener {",
+      "",
+      "    @Override",
+      "    public void contextInitialized(ServletContextEvent event) {",
+      "        ${0}",
+      "    }",
+      "",
+      "    @Override",
+      "    public void contextDestroyed(ServletContextEvent event) {",
+      "    }",
+      "}"
+    ],
+    "description": "Runs on app startup/shutdown -- where a connection pool is opened and closed"
+  },
+  "session": {
+    "prefix": "session",
+    "body": "HttpSession session = req.getSession(${1|true,false|});"
+  },
+  "JDBC try-with-resources": {
+    "prefix": "jdbc",
+    "body": [
+      "try (Connection conn = ${1:dataSource}.getConnection();",
+      "        PreparedStatement ps = conn.prepareStatement(\"${2:SELECT 1}\")) {",
+      "    try (ResultSet rs = ps.executeQuery()) {",
+      "        while (rs.next()) {",
+      "            ${0}",
+      "        }",
+      "    }",
+      "} catch (SQLException e) {",
+      "    throw new ServletException(e);",
+      "}"
+    ]
+  }
+}

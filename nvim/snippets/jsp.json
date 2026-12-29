@@ -1,0 +1,98 @@
+{
+  "page directive": {
+    "prefix": "page",
+    "body": "<%@ page contentType=\"text/html; charset=UTF-8\" pageEncoding=\"UTF-8\" ${1:session=\"true\"} %>",
+    "description": "JSP page directive"
+  },
+  "taglib core (JSTL 3.0 / Jakarta)": {
+    "prefix": "taglib",
+    "body": "<%@ taglib prefix=\"${1:c}\" uri=\"jakarta.tags.${2|core,fmt,functions,sql,xml|}\" %>",
+    "description": "JSTL taglib directive. Tomcat 10+ uses the jakarta.tags.* URIs; the old http://java.sun.com/jsp/jstl/* ones are JSTL 1.x and will not resolve."
+  },
+  "include directive": {
+    "prefix": "include",
+    "body": "<%@ include file=\"${1:/WEB-INF/jspf/${2:fragment}.jspf}\" %>",
+    "description": "Static include, resolved at translation time"
+  },
+  "jsp:include": {
+    "prefix": "jinclude",
+    "body": "<jsp:include page=\"${1:page.jsp}\" />",
+    "description": "Dynamic include, resolved per request"
+  },
+  "scriptlet": {
+    "prefix": "scriptlet",
+    "body": "<% ${1} %>",
+    "description": "Java scriptlet"
+  },
+  "expression": {
+    "prefix": "expr",
+    "body": "<%= ${1} %>",
+    "description": "Expression, printed to the response"
+  },
+  "declaration": {
+    "prefix": "decl",
+    "body": "<%! ${1} %>",
+    "description": "Declaration (becomes a field/method of the generated servlet)"
+  },
+  "jsp comment": {
+    "prefix": "comment",
+    "body": "<%-- ${1} --%>",
+    "description": "JSP comment -- stripped at translation, so it never reaches the client"
+  },
+  "EL expression": {
+    "prefix": "el",
+    "body": "\\${${1}}",
+    "description": "Expression Language value"
+  },
+  "c:out": {
+    "prefix": "out",
+    "body": "<c:out value=\"\\${${1}}\" ${2:default=\"${3}\"} />",
+    "description": "Print a value, HTML-escaped (unlike raw EL)"
+  },
+  "c:set": {
+    "prefix": "set",
+    "body": "<c:set var=\"${1}\" value=\"\\${${2}}\" ${3:scope=\"${4|page,request,session,application|}\"} />"
+  },
+  "c:if": {
+    "prefix": "cif",
+    "body": "<c:if test=\"\\${${1}}\">\n\t${2}\n</c:if>"
+  },
+  "c:choose": {
+    "prefix": "choose",
+    "body": "<c:choose>\n\t<c:when test=\"\\${${1}}\">\n\t\t${2}\n\t</c:when>\n\t<c:otherwise>\n\t\t${3}\n\t</c:otherwise>\n</c:choose>"
+  },
+  "c:forEach": {
+    "prefix": "foreach",
+    "body": "<c:forEach items=\"\\${${1:items}}\" var=\"${2:item}\" ${3:varStatus=\"status\"}>\n\t${4}\n</c:forEach>"
+  },
+  "c:url": {
+    "prefix": "url",
+    "body": "<c:url value=\"${1:/path}\" ${2:var=\"${3}\"} />",
+    "description": "Context-relative URL (adds the context path and rewrites for sessions)"
+  },
+  "c:redirect": {
+    "prefix": "redirect",
+    "body": "<c:redirect url=\"${1:/path}\" />"
+  },
+  "fmt:formatDate": {
+    "prefix": "formatdate",
+    "body": "<fmt:formatDate value=\"\\${${1}}\" pattern=\"${2:yyyy-MM-dd}\" />"
+  },
+  "fmt:formatNumber": {
+    "prefix": "formatnumber",
+    "body": "<fmt:formatNumber value=\"\\${${1}}\" ${2:type=\"${3|number,currency,percent|}\"} />"
+  },
+  "jsp:useBean": {
+    "prefix": "usebean",
+    "body": "<jsp:useBean id=\"${1}\" class=\"${2}\" scope=\"${3|page,request,session,application|}\" />"
+  },
+  "form": {
+    "prefix": "form",
+    "body": "<form method=\"${1|post,get|}\" action=\"<c:url value='${2:/submit}' />\">\n\t${3}\n\t<button type=\"submit\">${4:Submit}</button>\n</form>"
+  },
+  "html skeleton": {
+    "prefix": "jsphtml",
+    "body": "<%@ page contentType=\"text/html; charset=UTF-8\" pageEncoding=\"UTF-8\" %>\n<%@ taglib prefix=\"c\" uri=\"jakarta.tags.core\" %>\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n\t<meta charset=\"UTF-8\">\n\t<title>${1:Title}</title>\n</head>\n<body>\n\t${2}\n</body>\n</html>",
+    "description": "A whole JSP page"
+  }
+}

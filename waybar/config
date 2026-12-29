@@ -31,7 +31,7 @@
     "custom/musicplayer": {
         "format": "{}",
         "return-type": "json",
-        "exec": "waybar-module-music  -a 15 --marquee --title-width 25  --effect-speed 500",
+        "exec": "waybar-module-music -a 15 --title-width 25",
         "on-click":"~/.config/hypr/scripts/tui.sh fum fum"
     },
 

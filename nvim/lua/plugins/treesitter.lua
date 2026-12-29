@@ -36,6 +36,14 @@ return {
 					"scss",
 					"graphql",
 					"prisma",
+					-- java / jvm
+					"java",
+					"javadoc",
+					"groovy", -- build.gradle, Jenkinsfile
+					"properties", -- *.properties (JSP/servlet i18n bundles)
+					-- NOTE: there is no JSP parser upstream. *.jsp falls back to
+					-- Vim's syntax/jsp.vim (html + embedded java), which is why
+					-- highlighting still works there without an entry here.
 					-- python
 					"python",
 					"requirements",

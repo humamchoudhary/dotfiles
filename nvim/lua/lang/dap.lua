@@ -1,5 +1,5 @@
 -- lua/dap.lua
--- Debug adapter setup for Python, Go, Rust, C/C++ and JS/TS.
+-- Debug adapter setup for Python, Go, Rust, C/C++, JS/TS and Java.
 --
 -- Mason puts its bin directory on vim.env.PATH, so the adapters below can be
 -- referenced by bare command name once mason-tool-installer has fetched them.
@@ -185,6 +185,63 @@ function M.setup()
 	dap.configurations.javascriptreact = js_config
 	dap.configurations.typescript = ts_config
 	dap.configurations.typescriptreact = ts_config
+
+	-- ── Java / Tomcat ────────────────────────────────────────────────────────
+	M.ensure_java_configs()
+end
+
+-- The `java` adapter is registered by nvim-jdtls (jdtls.setup_dap in
+-- lua/lang/java.lua), not here -- it needs the java-debug bundle that is loaded
+-- into the language server, so it only exists once jdtls has attached.
+--
+-- nvim-jdtls also fills dap.configurations.java with one "launch" entry per
+-- main class it finds, and that call replaces the table. So the attach entries
+-- below are (re)inserted by name, both at startup and again from jdtls's
+-- on_attach, instead of being written once.
+function M.ensure_java_configs()
+	local dap = require("dap")
+	local port = (require("lang.tomcat")).debug_port()
+
+	local wanted = {
+		{
+			-- The Tomcat workflow: Tomcat is already running under the JDWP
+			-- agent (:TomcatDebugSetup explains how), you attach, and
+			-- breakpoints in servlets and JSP-generated code fire on the next
+			-- HTTP request. There is nothing to "launch" -- the container owns
+			-- the process lifecycle.
+			type = "java",
+			request = "attach",
+			name = "Attach to Tomcat (JDWP :" .. port .. ")",
+			hostName = "127.0.0.1",
+			port = port,
+		},
+		{
+			type = "java",
+			request = "attach",
+			name = "Attach to JVM (ask for host:port)",
+			hostName = function()
+				return vim.fn.input("Debug host [127.0.0.1]: ", "127.0.0.1")
+			end,
+			port = function()
+				return tonumber(vim.fn.input("Debug port [" .. port .. "]: ", tostring(port)))
+			end,
+		},
+	}
+
+	local configs = dap.configurations.java or {}
+	for _, config in ipairs(wanted) do
+		local present = false
+		for _, existing in ipairs(configs) do
+			if existing.name == config.name then
+				present = true
+				break
+			end
+		end
+		if not present then
+			table.insert(configs, config)
+		end
+	end
+	dap.configurations.java = configs
 end
 
 return M

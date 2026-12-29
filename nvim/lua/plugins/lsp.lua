@@ -47,6 +47,11 @@ return {
 				"delve", -- Go
 				"codelldb", -- Rust / C / C++
 				"js-debug-adapter", -- JavaScript / TypeScript
+				-- Java: the debugger and the JUnit/TestNG runner are not
+				-- standalone binaries -- they are OSGi bundles that get handed
+				-- to jdtls at startup (see lua/lang/java.lua :: bundles()).
+				"java-debug-adapter",
+				"java-test",
 				-- formatters
 				"stylua",
 				"black",

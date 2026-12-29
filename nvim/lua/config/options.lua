@@ -20,7 +20,14 @@ vim.opt.wrap = false
 vim.opt.scrolloff = 8
 vim.opt.updatetime = 50
 vim.opt.fsync = false
-vim.opt.clipboard = "unnamedplus" -- Use system clipboard
+-- Use the system clipboard for a plain y/p -- but only when there is
+-- something to talk to. `sudo nvim` runs with a reset environment, so root has
+-- no WAYLAND_DISPLAY or DISPLAY and therefore no clipboard provider; leaving
+-- unnamedplus set there makes *every* yank print "clipboard: No provider".
+-- SSH_TTY counts because Nvim falls back to its built-in OSC 52 provider.
+if vim.env.WAYLAND_DISPLAY or vim.env.DISPLAY or vim.env.SSH_TTY then
+	vim.opt.clipboard = "unnamedplus"
+end
 vim.opt.fixeol = false -- Don't add newline at end of file
 vim.opt.virtualedit = ""
 vim.o.winhighlight = "Visual:Visual"

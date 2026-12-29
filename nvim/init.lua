@@ -8,11 +8,21 @@
 --   lua/colors.lua palette -> highlight groups (+ the lualine theme table)
 
 require("config.options")
+-- JSP/tag-file detection and the per-filetype indent rules for Java & XML.
+-- Registered before lazy so no plugin can open a buffer ahead of it.
+require("config.filetypes").setup()
 require("config.lazy")
 require("config.colorscheme")
 
 -- Point vim-dadbod-completion at the right DB for the current project.
 require("lang.sql").setup()
+
+-- :JavaHealth, plus JAVA_HOME for mvn/gradle run from inside nvim.
+-- (jdtls itself is started by lua/plugins/java.lua on the first java buffer.)
+require("lang.java").setup()
+
+-- :TomcatStart / :TomcatDeploy / :TomcatLog / :TomcatDebugSetup / ...
+require("lang.tomcat").setup()
 
 require("docviewer").setup({
 	width = 60,

@@ -1,0 +1,36 @@
+[portal]
+terminal = "kitty"
+
+[places]
+show_devices = true
+entries = [
+  "home",
+  "desktop",
+  "documents",
+  "downloads",
+  "pictures",
+  "music",
+  "videos",
+  "root",
+  "trash",
+  { title = "Humam", path = "~/humam", icon = "󰉋" },
+  { title = "Kyro", path = "~/kyro", icon = "󰒋" },
+  { title = "Games", path = "/games", icon = "󰊗" },
+]
+
+[goto]
+entries = [
+  { title = "Humam", path = "~/humam", key = "h" },
+  { title = "Kyro", path = "~/kyro", key = "k" },
+  "home",
+  "config",
+  "trash",
+]
+
+
+[ui]
+show_top_bar = true        # show top bar (default hidden)
+show_hidden = false        # show dotfiles by default
+grid_zoom = 2              # grid density, 0–2
+folders_first = false      # mix folders and files (default true)
+default_sort = "modified"  # initial sort: name, modified, or size

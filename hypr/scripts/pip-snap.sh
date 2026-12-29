@@ -15,7 +15,8 @@ set -u
 
 TITLE="${PIP_SNAP_TITLE:-Picture-in-Picture}"
 MARGIN=20
-POLL=0.15
+POLL_ACTIVE=0.15     # fast poll only while PiP window is actively moving
+POLL_IDLE_PIP=0.5    # gentle poll while PiP exists but is stationary
 STABLE_THRESHOLD=2   # polls of stability before snapping (~300ms)
 LOG="${PIP_SNAP_LOG:-$HOME/.cache/hypr/pip-snap.log}"
 DEBUG="${PIP_SNAP_DEBUG:-0}"
@@ -93,9 +94,52 @@ snap_to_corner() {
     log "snapped $addr ($wx,$wy) -> ($tx,$ty)"
 }
 
+# Find Hyprland's event socket (.socket2.sock) so we sleep at 0% CPU when no PiP window exists.
+find_event_socket() {
+    local runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+    if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -S "$runtime/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock" ]; then
+        printf '%s\n' "$runtime/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock"
+        return 0
+    fi
+    local s
+    for s in "$runtime"/hypr/*/.socket2.sock; do
+        if [ -S "$s" ]; then
+            printf '%s\n' "$s"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# Block passively on Hyprland IPC events until a window with $TITLE opens or is renamed.
+wait_for_pip() {
+    local sock fd socat_pid event
+    if ! command -v socat >/dev/null 2>&1 || ! sock=$(find_event_socket); then
+        sleep 2
+        return
+    fi
+
+    exec {fd}< <(socat -u "UNIX-CONNECT:$sock" - 2>/dev/null)
+    socat_pid=$!
+
+    while IFS= read -r -u "$fd" event; do
+        case "$event" in
+            openwindow\>\>*|windowtitlev2\>\>*)
+                case "$event" in
+                    *"$TITLE"*) break ;;
+                esac
+                ;;
+        esac
+    done
+
+    kill "$socat_pid" 2>/dev/null || true
+    wait "$socat_pid" 2>/dev/null || true
+    exec {fd}<&-
+}
+
 # ── main loop ─────────────────────────────────────────────────────────────────
 
-log "started (title='$TITLE' margin=$MARGIN poll=${POLL}s threshold=$STABLE_THRESHOLD)"
+log "started (title='$TITLE' margin=$MARGIN poll_active=${POLL_ACTIVE}s poll_idle=${POLL_IDLE_PIP}s threshold=$STABLE_THRESHOLD)"
 
 last_pos=""     # position observed on the previous poll
 snapped_pos=""  # position we last snapped to (avoids re-snapping at rest)
@@ -108,7 +152,7 @@ while true; do
 
     if [ -z "$cur" ]; then
         if [ -n "$had_pip" ]; then
-            log "pip gone"
+            log "pip gone — sleeping on event socket"
             had_pip=""
         fi
         if [ "$DEBUG" = "1" ]; then
@@ -118,7 +162,7 @@ while true; do
         last_pos=""
         snapped_pos=""
         stable_count=0
-        sleep "$POLL"
+        wait_for_pip
         continue
     fi
 
@@ -128,17 +172,22 @@ while true; do
     fi
 
     if [ "$cur" != "$last_pos" ]; then
-        # Still moving (drag in progress) — reset the debounce.
+        # Still moving (drag in progress) — reset the debounce and poll fast.
         last_pos="$cur"
         stable_count=0
+        sleep "$POLL_ACTIVE"
     else
         stable_count=$((stable_count + 1))
         if [ "$stable_count" -ge "$STABLE_THRESHOLD" ] && [ "$cur" != "$snapped_pos" ]; then
             snap_to_corner "${cur%% *}"
             snapped_pos="$cur"
             stable_count=0
+            sleep "$POLL_ACTIVE"
+        elif [ "$stable_count" -lt "$STABLE_THRESHOLD" ]; then
+            sleep "$POLL_ACTIVE"
+        else
+            # PiP exists and is resting in its corner — poll gently.
+            sleep "$POLL_IDLE_PIP"
         fi
     fi
-
-    sleep "$POLL"
 done

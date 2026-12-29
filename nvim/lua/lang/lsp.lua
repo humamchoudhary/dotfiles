@@ -18,6 +18,8 @@ M.servers = {
 	"eslint", -- JS/TS linting
 	"clangd", -- C / C++ / ObjC
 	"rust_analyzer", -- Rust (driven by rustaceanvim, see below)
+	"jdtls", -- Java (driven by nvim-jdtls, see below)
+	"lemminx", -- XML (pom.xml, web.xml, *.tld, server.xml)
 	"html",
 	"cssls",
 	"jsonls",
@@ -31,10 +33,13 @@ M.servers = {
 	"emmet_ls",
 }
 
--- rustaceanvim owns the rust-analyzer client end to end (it starts it itself,
--- with extra commands lspconfig doesn't wire up). Letting mason-lspconfig also
--- enable it would give us two clients on every Rust buffer.
-M.ignore_automatic_enable = { "rust_analyzer" }
+-- Servers that a dedicated plugin starts itself. Letting mason-lspconfig also
+-- enable them would give us two clients on every buffer of that language.
+--   rust_analyzer  rustaceanvim starts it, with extra commands lspconfig
+--                  doesn't wire up.
+--   jdtls          nvim-jdtls has to compute a per-project data directory and
+--                  pass the debug/test bundles at startup; see lua/lang/java.lua.
+M.ignore_automatic_enable = { "rust_analyzer", "jdtls" }
 
 local function capabilities()
 	local caps = vim.lsp.protocol.make_client_capabilities()
@@ -201,12 +206,84 @@ function M.setup()
 		},
 	})
 
+	-- ── XML (lemminx) ────────────────────────────────────────────────────────
+	-- This is what makes editing a Jakarta EE project bearable: lemminx pulls
+	-- the XSD named in each file association and turns it into completion and
+	-- validation, so pom.xml, web.xml and tag libraries get real autocomplete
+	-- instead of plain-text editing.
+	--
+	-- Tomcat 11 implements Servlet 6.1 / Jakarta EE 11, hence web-app_6_1.
+	-- (Tomcat 10.1 is Servlet 6.0 -> swap in web-app_6_0.xsd. Tomcat 9 and
+	-- earlier are javax.* / web-app_4_0.xsd.)
+	vim.lsp.config("lemminx", {
+		handlers = {
+			-- lemminx sends client/unregisterCapability with the field spelled
+			-- "unregistrations"; Neovim's built-in handler reads LSP's canonical
+			-- misspelling, "unregisterations", and so passes nil to ipairs().
+			-- The result is a red SERVER_REQUEST_HANDLER_ERROR on every XML
+			-- buffer. Accept either spelling and hand it on.
+			["client/unregisterCapability"] = function(err, params, ctx)
+				params = params or {}
+				params.unregisterations = params.unregisterations or params.unregistrations or {}
+				return vim.lsp.handlers["client/unregisterCapability"](err, params, ctx)
+			end,
+		},
+		settings = {
+			xml = {
+				server = { workDir = vim.fn.stdpath("cache") .. "/lemminx" },
+				catalogs = {},
+				completion = { autoCloseTags = true },
+				format = { splitAttributes = false, joinCDATALines = false },
+				validation = {
+					enabled = true,
+					-- server.xml, context.xml and tomcat-users.xml have no
+					-- published schema, so "no grammar" must not be an error.
+					noGrammar = "hint",
+					-- Don't let a document fetch arbitrary external entities.
+					resolveExternalEntities = false,
+				},
+				fileAssociations = {
+					{
+						pattern = "**/pom.xml",
+						systemId = "https://maven.apache.org/xsd/maven-4.0.0.xsd",
+					},
+					{
+						pattern = "**/WEB-INF/web.xml",
+						systemId = "https://jakarta.ee/xml/ns/jakartaee/web-app_6_1.xsd",
+					},
+					{
+						pattern = "**/WEB-INF/*.tld",
+						systemId = "https://jakarta.ee/xml/ns/jakartaee/web-jsptaglibrary_3_1.xsd",
+					},
+					{
+						pattern = "**/*.tld",
+						systemId = "https://jakarta.ee/xml/ns/jakartaee/web-jsptaglibrary_3_1.xsd",
+					},
+					{
+						pattern = "**/WEB-INF/beans.xml",
+						systemId = "https://jakarta.ee/xml/ns/jakartaee/beans_4_0.xsd",
+					},
+					{
+						pattern = "**/persistence.xml",
+						systemId = "https://jakarta.ee/xml/ns/persistence/persistence_3_2.xsd",
+					},
+					{
+						pattern = "**/faces-config.xml",
+						systemId = "https://jakarta.ee/xml/ns/jakartaee/web-facesconfig_4_0.xsd",
+					},
+				},
+			},
+		},
+	})
+
 	-- ── Emmet ────────────────────────────────────────────────────────────────
 	vim.lsp.config("emmet_ls", {
 		filetypes = {
 			"html",
 			"htmldjango",
 			"jinja",
+			-- JSP is HTML with scriptlets, so tag expansion works as-is.
+			"jsp",
 			"css",
 			"scss",
 			"sass",

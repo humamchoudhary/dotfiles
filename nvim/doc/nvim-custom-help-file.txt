@@ -3,7 +3,9 @@
 NEOVIM KEYMAP HELP                                              *keymap-help*
 
 1. Custom Keybindings                             |keymap-custom|
-2. Default Keybindings                            |keymap-default|
+2. Java / Tomcat                                  |keymap-java|
+3. Using this config as root                      |keymap-root|
+4. Default Keybindings                            |keymap-default|
 
 ==============================================================================
 1. Custom Keybindings                                         *keymap-custom*
@@ -43,7 +45,104 @@ Harpoon~
   <leader>p          Navigate to previous Harpoon mark
 
 ==============================================================================
-2. Default Keybindings                                       *keymap-default*
+2. Java / Tomcat                                                *keymap-java*
+
+Java support is eclipse.jdt.ls driven by nvim-jdtls (lua/lang/java.lua); the
+Tomcat commands live in lua/lang/tomcat.lua. Run >
+  :JavaHealth
+< to see what is installed and what is missing.
+
+Java (buffer-local -- only mapped in a java buffer)~
+  <leader>jo         Organize imports
+  <leader>jv         Extract variable (also visual)
+  <leader>jc         Extract constant (also visual)
+  <leader>jm         Extract method (visual)
+  <leader>jS         Go to super implementation
+  <leader>jt         Run tests in this class
+  <leader>jn         Run the test method under the cursor
+  <leader>ju         Re-read pom.xml / build.gradle (after adding a dependency)
+  <leader>jb         Compile the whole project
+  <leader>jR         Restart jdtls
+  <leader>jW         Wipe the jdtls workspace and restart
+  <leader>jL         Show the jdtls log
+  <leader>jd         Pick a debug configuration and start
+
+Tomcat~
+  These are under <leader><leader>t (double-space, then t), because plain
+  <leader>t toggles the floating terminal.
+
+  <leader><leader>ts  Start the service
+  <leader><leader>tk  Stop the service
+  <leader><leader>tr  Restart the service
+  <leader><leader>tS  systemctl status
+  <leader><leader>tl  Follow the journal
+  <leader><leader>tL  Tail logs/catalina.out
+  <leader><leader>td  Build the WAR and copy it into webapps
+  <leader><leader>tu  Undeploy an app
+  <leader><leader>to  Open http://localhost:8080 in a browser
+  <leader><leader>ti  Show resolved paths and whether Tomcat is up
+  <leader><leader>tc  Edit conf/server.xml
+  <leader><leader>tD  How to enable remote debugging (JDWP)
+  <leader><leader>th  :JavaHealth
+
+Debugging a servlet or JSP~
+  Tomcat owns the process, so you attach rather than launch:
+    1. <leader><leader>tD once, to add the JDWP agent to the service.
+    2. <leader>bb to set a breakpoint in the servlet.
+    3. <leader>bc (or <F5>) and pick "Attach to Tomcat (JDWP :8000)".
+    4. Hit the URL. The breakpoint fires on that request.
+
+Overrides (set these in lua/config/options.lua if the defaults are wrong)~
+  vim.g.tomcat_home        CATALINA_HOME        (default: autodetected)
+  vim.g.tomcat_service     systemd unit         (default: autodetected)
+  vim.g.tomcat_port        HTTP port            (default: 8080)
+  vim.g.tomcat_debug_port  JDWP port            (default: 8000)
+  vim.g.jdtls_lombok       false disables the Lombok javaagent
+  vim.g.jdtls_max_heap     jdtls -Xmx           (default: "2G")
+
+==============================================================================
+3. Using this config as root                                    *keymap-root*
+
+Install it for root once: >
+  sudo ~/dotfiles/nvim/install-root.sh            # symlink /root/.config/nvim
+  sudo ~/dotfiles/nvim/install-root.sh --copy     # or an independent snapshot
+  ~/dotfiles/nvim/install-root.sh --dry-run       # show what it would do
+<
+Add --bootstrap to download root's plugins and language servers immediately
+rather than on the first launch.
+
+What root shares and what it doesn't~
+  Shared      the config itself (symlink mode), so edits apply to both.
+  Not shared  plugins and Mason packages. They live under stdpath("data"),
+              which is /root/.local/share/nvim, so root installs its own copy
+              on first launch -- a few hundred MB, a few minutes. Pointing
+              root at the user's data directory instead would have root write
+              root-owned files there and break the user's own Neovim.
+
+Use `sudo nvim`, not `sudo -E nvim`~
+  -E preserves the environment, which keeps HOME=/home/<user>. Root would
+  then load the user's config and write to the user's data directory as root.
+  Plain `sudo nvim` sets HOME=/root (sudo's default env_reset does this), as
+  does `sudo -i`.
+
+What changes automatically when running as root~
+  * The Tomcat commands drop their sudo prefix -- :TomcatStart runs
+    `systemctl start`, :TomcatDeploy runs a plain `cp`, and :TomcatConf opens
+    conf/server.xml directly instead of handing it to sudoedit.
+  * :JavaHealth prints "running as root" and stops suggesting the
+    tomcat-group fix, which root does not need.
+  * 'clipboard' is left unset. sudo resets the environment, so there is no
+    WAYLAND_DISPLAY or DISPLAY and hence no clipboard provider; with
+    unnamedplus still set, every yank would print "clipboard: No provider".
+    Yank and put work normally inside Neovim either way.
+
+Editing one system file is often easier without any of this~
+  `sudoedit /etc/some.conf` copies the file to a temp path, opens it in YOUR
+  Neovim as YOUR user, and writes it back as root when you save. No root
+  config, no second plugin install. :TomcatConf already does this.
+
+==============================================================================
+4. Default Keybindings                                       *keymap-default*
 
 Basic~
   :                  Command-line mode

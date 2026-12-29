@@ -48,6 +48,22 @@ return {
 				objc = { "clang-format" },
 				cuda = { "clang-format" },
 				proto = { "clang-format" },
+				-- Java and XML are formatted by their language server --
+				-- jdtls's Eclipse formatter and lemminx -- because both honour
+				-- the buffer's shiftwidth/expandtab, so Java comes out at this
+				-- config's 4 spaces and XML at the 2 set in config/filetypes.lua.
+				--
+				-- lsp_format is a per-filetype option rather than an empty list:
+				-- conform treats `java = {}` as "not configured" and falls
+				-- through to ["_"] = trim_whitespace, which would then be the
+				-- only thing <leader>f does in a java buffer.
+				--
+				-- Swap in Google style instead with:
+				--   java = { "google-java-format" }
+				-- plus "google-java-format" in mason-tool-installer -- but note
+				-- it is not configurable and reindents everything to 2 spaces.
+				java = { lsp_format = "prefer" },
+				xml = { lsp_format = "prefer" },
 				toml = { "taplo" },
 				sql = { "sql_formatter" },
 				["_"] = { "trim_whitespace" },

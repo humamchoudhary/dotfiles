@@ -1,0 +1,11 @@
+{
+  "name": "dotfiles-snippets",
+  "version": "1.0.0",
+  "description": "Snippets this config ships itself, loaded by LuaSnip's vscode loader from lua/plugins/cmp.lua.",
+  "contributes": {
+    "snippets": [
+      { "language": "jsp", "path": "./jsp.json" },
+      { "language": "java", "path": "./java-servlet.json" }
+    ]
+  }
+}
